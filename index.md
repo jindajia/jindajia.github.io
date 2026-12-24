@@ -13,6 +13,19 @@ layout: home
   </ul>
 </section>
 
+<section id="blog" aria-labelledby="blog-title">
+  <h2 id="blog-title">Blog</h2>
+  <ul class="posts">
+    <li>
+      <span class="date">Dec 2026</span>
+      <div>
+        <a class="post-title" href="/p/e9f99e19773d/">Streaming Block Diffusion</a>
+        <p class="post-note">A block diffusion language model finishes one block before it starts the next. Starting the next one early makes the same weights write twice as many tokens per second.</p>
+      </div>
+    </li>
+  </ul>
+</section>
+
 <section id="publications" aria-labelledby="publications-title">
   <h2 id="publications-title">Selected Publications</h2>
   <ol class="papers">

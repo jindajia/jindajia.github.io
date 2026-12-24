@@ -37,6 +37,10 @@
     .news { padding-left:0; list-style:none; }
     .news li { display:grid; grid-template-columns:92px minmax(0,1fr); gap:15px; margin:0 0 10px; }
     .date { color:var(--muted); font-size:14px; font-variant-numeric:tabular-nums; }
+    .posts { list-style:none; padding:0; }
+    .posts li { display:grid; grid-template-columns:92px minmax(0,1fr); gap:15px; margin:0 0 14px; }
+    .post-title { font-size:17px; font-weight:700; line-height:1.45; }
+    .post-note { margin:3px 0 0; color:var(--muted); font-size:14px; line-height:1.6; }
     .papers { list-style:none; padding:0; }
     .papers li { margin:0; padding:0 0 23px; }
     .paper-title { display:block; font-size:17px; font-weight:700; line-height:1.45; }
@@ -56,7 +60,7 @@
       .hero { grid-template-columns:minmax(0,1fr) 88px; gap:16px; padding:44px 0 40px; align-items:start; }
       .portrait { width:88px; height:110px; }
       .entry { grid-template-columns:1fr; gap:0; }
-      .news li { grid-template-columns:77px minmax(0,1fr); gap:9px; }
+      .news li, .posts li { grid-template-columns:77px minmax(0,1fr); gap:9px; }
     }
     @media (max-width:390px) { .hero { grid-template-columns:1fr; } .portrait { grid-row:1; width:88px; height:110px; } }
   </style>
@@ -66,7 +70,7 @@
     <div class="wrap topbar">
       <a class="brand" href="/">Jinda Jia</a>
       <nav aria-label="Main navigation">
-        <a href="#news">News</a><a href="#publications">Publications</a><a href="#experience">Experience</a><a href="#background">Background</a>
+        <a href="#news">News</a><a href="#blog">Blog</a><a href="#publications">Publications</a><a href="#experience">Experience</a><a href="#background">Background</a>
       </nav>
     </div>
   </header>

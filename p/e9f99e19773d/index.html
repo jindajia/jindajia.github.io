@@ -145,8 +145,8 @@ footer{margin-top:72px;border-top:1px solid var(--line);padding:22px 0 42px;colo
 <article>
 <div class="col">
 <p class="eyebrow">Blog · December 2026<span class="draft">DRAFT</span></p>
-<h1>Streaming Block Diffusion<span class="sub">1,447 → 3,793 tokens per second, without training</span></h1>
-<p class="dek"><a href="https://huggingface.co/nvidia/Nemotron-Labs-Sigma-distill-3B-nfe2">Nemotron-Labs-Sigma-distill-3B-nfe2</a> is NVIDIA's few-step continuous diffusion language model. At batch size 1 on one B300 it writes 1,447 tokens per second. Our streaming sampler raises that to 2,935 tokens per second (2.03×) with no loss of accuracy and no training, and to 3,793 (2.62×) on short answers.</p>
+<h1>Streaming Block Diffusion<span class="sub">1,447 → 2,935 tokens per second at batch size 1, without training</span></h1>
+<p class="dek"><a href="https://huggingface.co/nvidia/Nemotron-Labs-Sigma-distill-3B-nfe2">Nemotron-Labs-Sigma-distill-3B-nfe2</a> is NVIDIA's few-step continuous diffusion language model. At batch size 1 on one B300 it writes 1,447 tokens per second. Our streaming sampler raises that to 2,935 tokens per second (2.03×) with no loss of accuracy and no training, and to 3,793 (2.62×) on short answers. This is a result for a single request: the gain shrinks as the batch grows, and at batch 8 the released sampler is faster again.</p>
 <p class="meta">Sigma-distill-3B-nfe2 · batch 1 · nothing trained</p>
 </div>
 
@@ -335,11 +335,48 @@ footer{margin-top:72px;border-top:1px solid var(--line);padding:22px 0 42px;colo
 <figcaption>The three samplers on the four numbers that matter. Accuracy is shown as the change against the released sampler, so a bar to the right of the line is better and a bar to the left is worse.</figcaption></figure>
 
 <div class="col">
+<h2>A second check: standard prompts, a code benchmark, larger batches</h2>
+<p>The numbers above use our own prompts and answer parsers, and one request at a time. We ran Balanced again on the prompts and scoring of <a href="https://github.com/EleutherAI/lm-evaluation-harness">lm-evaluation-harness</a>, added the MBPP code benchmark, and measured batches of 2, 4 and 8.</p>
+<p>The setting tested here is Balanced with one later change, read-ahead: a block in flight also reads up to 31 positions of the block right after it. It adds no pass and runs at the same speed (2,938 tokens per second, 2.03×).</p>
+</div>
+<div class="tbl"><table>
+<thead><tr><th>Task</th><th>Scoring</th><th>Model card</th><th>Released</th><th>Balanced + read-ahead</th><th>Difference</th></tr></thead>
+<tbody>
+<tr><td>GSM8K</td><td>the sentence “The answer is X.”</td><td>74.4</td><td>71.7</td><td>73.3</td><td>+1.6 <span class=ci>[+0.2, +3.0]</span></td></tr>
+<tr><td>GSM8K</td><td>the last number in the text</td><td>74.4</td><td>74.2</td><td>75.6</td><td>+1.4 <span class=ci>[+0.1, +2.9]</span></td></tr>
+<tr><td>MATH</td><td>the closing sentence only</td><td>49.7</td><td>41.4</td><td>50.4</td><td>+9.0 <span class=ci>[+7.1, +10.9]</span></td></tr>
+<tr><td>MATH</td><td>the answer found anywhere</td><td>49.7</td><td>53.2</td><td>54.8</td><td>+1.6 <span class=ci>[−0.1, +3.2]</span></td></tr>
+<tr><td>MBPP</td><td>the tests pass</td><td>20.8</td><td>20.9</td><td>31.5</td><td>+10.6 <span class=ci>[+8.3, +13.0]</span></td></tr>
+</tbody></table></div>
+<div class="col">
+<p class="note">Accuracy in percent; the difference is paired on the same questions and noise, four draws per question, with a 95% interval. GSM8K: all 1,319 test questions. MATH: 1,000 problems, 20% of each subject. MBPP: 499 of the 500 test problems (one prompt does not fit the context), run in an isolated container. The model card does not say which tool produced its numbers, so the harness is our guess: the released sampler lands on the card for MBPP and for GSM8K under the lenient scoring, and not for MATH.</p>
+<p><strong>Balanced is not below the released sampler on any task or scoring.</strong> The size of the gain depends on how the answer is read.</p>
+<ul class="open">
+<li><strong>GSM8K.</strong> With the harness's eight worked examples in the prompt, the released sampler is already at 71.7–74.2%, and the gain is +1.6 points, not the +5.4 of our own setup.</li>
+<li><strong>MATH.</strong> The strict scoring reads only the sentence “The final answer is X. I hope it is correct.” The released sampler writes it in 71% of its outputs and Balanced in 83%, so much of the +9.0 is format. Scored on the answer wherever it appears, the two are level (+1.6, interval touching zero).</li>
+<li><strong>MBPP.</strong> Of 1,996 programs, 867 from the released sampler are not valid Python, against 486 from Balanced. Most of the +10.6 points come from fewer broken programs.</li>
+</ul>
+<p><strong>The speed gain belongs to small batches.</strong> Streaming saves passes, not computation. Per block, the released sampler computes 128 positions and Balanced 192. With one request the GPU is far from full, so fewer and wider passes win. With eight, the GPU is full, time follows mostly the number of positions, and the released sampler is faster.</p>
+</div>
+<div class="tbl"><table>
+<thead><tr><th>Tokens / s, all requests together</th><th>Batch 1</th><th>Batch 2</th><th>Batch 4</th><th>Batch 8</th></tr></thead>
+<tbody>
+<tr><td>Released</td><td>1,447 <span class=ci>1.00×</span></td><td>2,809 <span class=ci>1.00×</span></td><td>5,582 <span class=ci>1.00×</span></td><td>10,436 <span class=ci>1.00×</span></td></tr>
+<tr class="pick"><td>Balanced + read-ahead</td><td>2,938 <span class=ci>2.03×</span></td><td>5,180 <span class=ci>1.84×</span></td><td>8,056 <span class=ci>1.44×</span></td><td>9,206 <span class=ci>0.88×</span></td></tr>
+<tr class="pick"><td>Turbo + read-ahead</td><td>3,883 <span class=ci>2.68×</span></td><td>5,713 <span class=ci>2.03×</span></td><td>8,347 <span class=ci>1.50×</span></td><td>9,510 <span class=ci>0.91×</span></td></tr>
+<tr><td>3 calls, every pass</td><td>4,389 <span class=ci>3.03×</span></td><td>8,077 <span class=ci>2.88×</span></td><td>12,327 <span class=ci>2.21×</span></td><td>14,147 <span class=ci>1.36×</span></td></tr>
+</tbody></table></div>
+<div class="col">
+<p class="note">Steady state on one B300, same runtime as above. The multiple is against the released sampler at the same batch size. The three-call schedule computes the same 128 positions per block as the released sampler in a quarter of the passes, so it is still ahead at batch 8; it is also the one that loses the most accuracy.</p>
+</div>
+
+<div class="col">
 <h2>What is still open</h2>
 <ul class="open">
 <li><strong>Turbo at full accuracy.</strong> One pass per block holds on GSM8K and not on MATH. We expect closing that gap to need training: teaching the first calls to work from Draft KV.</li>
-<li><strong>Absolute scores.</strong> Our prompts and answer parsers are not the model card's, and our released-sampler scores are lower than the reported ones. The differences between samplers are the result, not the absolute numbers. Balanced on MATH is a tie, and a more lenient parser puts it at −1.7 <span class=ci>[−3.2, −0.1]</span>.</li>
-<li><strong>Batch size 1 only.</strong> Sigma's serving code for SGLang has not been released, so we run our own single-request runtime and have not measured larger batches. There, wide passes stop being cheap and the gain will shrink. Also one checkpoint and one GPU model so far.</li>
+<li><strong>Absolute scores.</strong> The released sampler matches the model card on MBPP and, under the lenient scoring, on GSM8K. On MATH it does not (41.4 or 53.2 against 49.7), so we do not know how the card's MATH number was measured. The differences between samplers are the result, not the absolute numbers. In our own setup Balanced without read-ahead is a tie on MATH, and a more lenient parser puts it at −1.7 <span class=ci>[−3.2, −0.1]</span>.</li>
+<li><strong>Larger batches.</strong> The gain is 2.03× at batch 1, 1.84× at 2, 1.44× at 4 and 0.88× at 8. A sampler that keeps the gain when the GPU is full would have to compute no more positions per block than the released one, not only fewer passes.</li>
+<li><strong>Coverage.</strong> One checkpoint. MATH on a 20% sample, HumanEval not run. Batches above 1 measured on the B300 only.</li>
 </ul>
 </div>
 </article>

@@ -20,7 +20,7 @@ layout: home
       <span class="date">Dec 2026</span>
       <div>
         <a class="post-title" href="/p/e9f99e19773d/">Streaming Block Diffusion</a>
-        <p class="post-note">A block diffusion language model finishes one block before it starts the next. Starting the next one early makes the same weights write twice as many tokens per second.</p>
+        <p class="post-note">A block diffusion language model finishes one block before it starts the next. Starting the next one early makes the same weights write twice as many tokens per second for a single request, with no loss of accuracy. The gain fades as the batch grows.</p>
       </div>
     </li>
   </ul>
